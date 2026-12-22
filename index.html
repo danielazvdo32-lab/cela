@@ -7,10 +7,15 @@
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:#15171c;color:#fff;font:bold 18px monospace;text-align:center}
-summary{padding:12px;cursor:pointer}.box{display:grid;gap:8px;max-width:380px;margin:12px auto;padding:0 12px;text-align:left}label{display:flex;justify-content:space-between;align-items:center;gap:8px}input,select{font:inherit;max-width:62%}#premios{font-size:14px;padding:0 12px}canvas{width:100%;max-width:400px;image-rendering:pixelated;display:block;margin:auto}
+summary{padding:12px;cursor:pointer}.box{display:grid;gap:8px;max-width:380px;margin:12px auto;padding:0 12px;text-align:left}label{display:flex;justify-content:space-between;align-items:center;gap:8px}input,select{font:inherit;max-width:62%}#premios{font-size:14px;padding:0 12px}#palco{position:relative;width:100%;max-width:400px;margin:auto}canvas{width:100%;image-rendering:pixelated;display:block}
+#balao{position:absolute;top:3%;z-index:2;max-width:64%;background:#fff;color:#15171c;border:3px solid #15171c;border-radius:16px;padding:10px 14px;font:700 clamp(15px,4.6vw,19px)/1.25 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;pointer-events:none;opacity:0;transform:translateY(4px) scale(.96);transition:opacity .18s,transform .18s;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#balao.on{opacity:1;transform:none}
+#balao.esq{left:3%}#balao.dir{right:3%}
+#balao::after{content:'';position:absolute;bottom:-11px;width:16px;height:16px;background:#fff;border-right:3px solid #15171c;border-bottom:3px solid #15171c;transform:rotate(45deg)}
+#balao.esq::after{right:20px}#balao.dir::after{left:20px}
 button{font:inherit;background:#f47a20;color:#000;border:0;border-radius:6px;padding:14px 20px;margin:8px}#painel{display:flex;justify-content:center;gap:28px;margin:10px}#painel b{display:block;font-size:30px;color:#ffd43b}#roupa{background:#ddd;padding:8px 14px}
 </style></head><body>
-<canvas id="c" width="90" height="100" aria-label="Preso em pixel art"></canvas>
+<div id="palco"><canvas id="c" width="90" height="100" aria-label="Preso em pixel art"></canvas><div id="balao" aria-live="polite"></div></div>
 <div id="titulo"></div>
 <div id="painel"><div><b id="feitos">0</b>dias riscados</div><div><b id="faltam">0</b>dias para a meta</div></div>
 <button id="b">Fazer check-in</button><br><p id="premios"></p>
@@ -68,14 +73,9 @@ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function E(cx,cy,rx,ry,c,de=-99){cx=Math.round(cx);cy=Math.round(cy);for(let y=-ry;y<=ry;y++)if(y>=de){const w=Math.round(rx*Math.sqrt(1-(y/(ry+.4))**2));R(cx-w,cy+y,w*2+1,1,c)}}
 function L(x,y,a,b,c,e){const n=Math.ceil(Math.max(Math.abs(a-x),Math.abs(b-y)))||1;for(let i=0;i<=n;i++)R(x+(a-x)*i/n-e/2,y+(b-y)*i/n-e/2,e,e,c)}
 const lim=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>lim((t-a)/(b-a));
-function balao(txt,cx,cy){g.font='bold 6px monospace';const palavras=txt.split(' '),linhas=[];let atual='';
-for(const p of palavras){if(atual&&g.measureText(atual+' '+p).width>50){linhas.push(atual);atual=p}else atual=atual?atual+' '+p:p}
-linhas.push(atual);const w=Math.max(...linhas.map(l=>g.measureText(l).width))+9,h=linhas.length*8+7;
-const bx=cx<30?Math.min(88-w,40):2,by=cy<30?2:Math.max(2,cy-h-7);
-L(cx,cy,bx+w/2,by+h,'#fff',3);L(cx,cy,bx+w/2,by+h,'#222',1);
-R(bx+1,by,w-2,h,'#fff');R(bx,by+1,w,h-2,'#fff');
-R(bx+1,by,w-2,1,'#222');R(bx+1,by+h-1,w-2,1,'#222');R(bx,by+1,1,h-2,'#222');R(bx+w-1,by+1,1,h-2,'#222');
-g.fillStyle='#15171c';linhas.forEach((l,i)=>g.fillText(l,bx+(w-g.measureText(l).width)/2,by+10+i*8))}
+let balaoAtual='';
+function sincronizaBalao(txt,cabecaX){const lado=cabecaX>45?'esq':'dir',chave=txt+'|'+lado;if(chave===balaoAtual)return;balaoAtual=chave;
+const b=$('balao');if(!txt){b.classList.remove('on');return}b.textContent=txt;b.className='on '+lado}
 function quadro(agora){requestAnimationFrame(quadro);
 const t=(agora-ini)/1000,ativo=t<5.0;
 const{p:prog,n:total,sem}=estado(),livre=prog>=1&&!(ativo&&t<2.6),h=livre?3:prog>.66?2:prog>.33?1:0,hr=horaT??new Date().getHours()+new Date().getMinutes()/60,dorme=!ativo&&!livre&&(hr>=22||hr<6),dia=hr>=6&&hr<18;
@@ -185,8 +185,8 @@ if(dorme||!dia&&!livre){g.globalAlpha=dorme?.5:.22;R(0,0,90,100,'#0a1238');g.glo
 if(dorme){g.fillStyle='#fff';g.font='bold 9px monospace';g.fillText('Zzz',24,52)}
 if(!livre){for(const v of[2,29,71,86])R(v,0,2,100,'#2b2f35');for(const k of[6,22,58,78,96]){R(0,k,90,2,'#2b2f35');R(0,k,90,1,'#565c66')}}
 // balão de fala por cima das grades, pra ler bem
-if(!livre&&!dorme&&((!ativo&&agora<fraseVisivelAte)||feliz))
-balao(feliz?(marco?`Conquista: ${total} dias!`:'Menos um dia'):frase.txt,cabecaX,cabecaY);
+sincronizaBalao(!livre&&!dorme&&((!ativo&&agora<fraseVisivelAte)||feliz)
+?(feliz?(marco?`Conquista: ${total} dias!`:'Menos um dia'):frase.txt):'',cabecaX);
 }
 function toca(q,f,d,tipo,vol=.12){const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+q;o.type=tipo;o.frequency.value=f;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+d)}
 function som(){if(!interagiu)return;try{audio=audio||new AudioContext();audio.resume();
