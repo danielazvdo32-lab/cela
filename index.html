@@ -7,15 +7,10 @@
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;background:#15171c;color:#fff;font:bold 18px monospace;text-align:center}
-summary{padding:12px;cursor:pointer}.box{display:grid;gap:8px;max-width:380px;margin:12px auto;padding:0 12px;text-align:left}label{display:flex;justify-content:space-between;align-items:center;gap:8px}input,select{font:inherit;max-width:62%}#premios{font-size:14px;padding:0 12px}#palco{position:relative;width:100%;max-width:400px;margin:auto}canvas{width:100%;image-rendering:pixelated;display:block}
-#balao{position:absolute;top:3%;z-index:2;max-width:64%;background:#fff;color:#15171c;border:3px solid #15171c;border-radius:16px;padding:10px 14px;font:700 clamp(15px,4.6vw,19px)/1.25 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center;pointer-events:none;opacity:0;transform:translateY(4px) scale(.96);transition:opacity .18s,transform .18s;box-shadow:0 3px 0 rgba(0,0,0,.35)}
-#balao.on{opacity:1;transform:none}
-#balao.esq{left:3%}#balao.dir{right:3%}
-#balao::after{content:'';position:absolute;bottom:-11px;width:16px;height:16px;background:#fff;border-right:3px solid #15171c;border-bottom:3px solid #15171c;transform:rotate(45deg)}
-#balao.esq::after{right:20px}#balao.dir::after{left:20px}
+summary{padding:12px;cursor:pointer}.box{display:grid;gap:8px;max-width:380px;margin:12px auto;padding:0 12px;text-align:left}label{display:flex;justify-content:space-between;align-items:center;gap:8px}input,select{font:inherit;max-width:62%}#premios{font-size:14px;padding:0 12px}canvas{width:100%;max-width:400px;margin:auto;image-rendering:pixelated;display:block}
 button{font:inherit;background:#f47a20;color:#000;border:0;border-radius:6px;padding:14px 20px;margin:8px}#painel{display:flex;justify-content:center;gap:28px;margin:10px}#painel b{display:block;font-size:30px;color:#ffd43b}#roupa{background:#ddd;padding:8px 14px}
 </style></head><body>
-<div id="palco"><canvas id="c" width="90" height="100" aria-label="Preso em pixel art"></canvas><div id="balao" aria-live="polite"></div></div>
+<canvas id="c" width="90" height="100" aria-label="Preso em pixel art"></canvas>
 <div id="titulo"></div>
 <div id="painel"><div><b id="feitos">0</b>dias riscados</div><div><b id="faltam">0</b>dias para a meta</div></div>
 <button id="b">Fazer check-in</button><br><p id="premios"></p>
@@ -34,13 +29,12 @@ button{font:inherit;background:#f47a20;color:#000;border:0;border-radius:6px;pad
 <script>
 const g=document.getElementById('c').getContext('2d');
 let ini=-1e9,audio,listrada=false,cfg={},teste=null,horaT=null,checks=[],interagiu=false,jaAbriu=false;
-let frase={txt:'Que tédio!',emo:'tedio'},fraseFim=0,fraseVisivelAte=0;
 const $=id=>document.getElementById(id);
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const le=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 function salvar(){cfg.nome=$('nome').value;cfg.ini=$('ini').value;cfg.fim=$('fim').value;cfg.checks=checks;try{localStorage.setItem('pixelcfg'+$('qual').value,JSON.stringify(cfg))}catch(e){}}
 function carrega(){const q=$('qual').value;cfg=le('pixelcfg'+q)||(q=='0'?{ini:'2026-12-22',fim:'2027-04-05',checks:le('pixel')||[]}:{});
-checks=cfg.checks||[];$('nome').value=cfg.nome||'';$('ini').value=cfg.ini||new Date().toLocaleDateString('sv');$('fim').value=cfg.fim||'';teste=null;$('teste').value=0;ini=-1e9;fraseFim=0;painel();
+checks=cfg.checks||[];$('nome').value=cfg.nome||'';$('ini').value=cfg.ini||new Date().toLocaleDateString('sv');$('fim').value=cfg.fim||'';teste=null;$('teste').value=0;ini=-1e9;painel();
 if(!jaAbriu){jaAbriu=true;if(checks.includes(hoje()))setTimeout(()=>festa(),800)}}
 function estado(){const a=Date.parse($('ini').value),b=Date.parse($('fim').value),h=Date.parse(new Date().toLocaleDateString('sv')),ok=b>a;
 const zerou=teste==null&&ok&&Math.round((b-h)/864e5)-(checks.includes(hoje())?1:0)<=0;
@@ -53,29 +47,10 @@ $('titulo').textContent=p>=1?'Liberdade! Meta cumprida':($('nome').value||'Meta'
 $('feitos').textContent=n;$('faltam').textContent=falta==null?'?':Math.max(0,falta-(teste==null&&checks.includes(hoje())?1:0));
 $('premios').textContent=`Barba: semana ${sem} | Sequência: ${sequencia()} | ${n>=7?'Rato ganho':'Rato aos 7 riscos'} | ${n>=30?'Planta ganha':'Planta aos 30'} | ${p>=.5?'Livre da bola':'Bola sai na metade'}`;
 $('b').textContent=checks.includes(hoje())?'Dia já riscado ✓ (rever)':'Fazer check-in'}
-// Frases do preso (as do Azevedo repetidas de propósito: aparecem mais)
-const FRASES=[
-{txt:'Essa hora não passa',emo:'irritado'},{txt:'Essa hora não passa',emo:'irritado'},
-{txt:'Que tédio!',emo:'tedio'},{txt:'Que tédio!',emo:'tedio'},
-{txt:'Cafezinho',emo:'cafe'},{txt:'Cafezinho',emo:'cafe'},
-{txt:'Menos um dia',emo:'aleluia'},{txt:'Menos um dia',emo:'aleluia'},
-{txt:'O pior já passou!! Ou não?',emo:'duvida'},{txt:'O pior já passou!! Ou não?',emo:'duvida'},
-{txt:'Raiva',emo:'raiva'},{txt:'Raiva',emo:'raiva'},
-{txt:'Mais um dia. A parede que lute.',emo:'irritado'},
-{txt:'O carcereiro nem percebeu.',emo:'duvida'},
-{txt:'Barba crescendo, liberdade chegando.',emo:'aleluia'},
-{txt:'Hoje eu não desisti.',emo:'aleluia'}];
-function novaFrase(deitado,prog){let op=FRASES.filter(f=>!(deitado&&f.emo=='cafe'));
-if(prog>=.8)op=op.concat([{txt:'Tô ouvindo a chave girar...',emo:'aleluia'},{txt:'Tô ouvindo a chave girar...',emo:'aleluia'}]);
-let f;do{f=op[Math.random()*op.length|0]}while(f.txt==frase.txt&&op.length>1);frase=f;
-fraseVisivelAte=performance.now()+6500;fraseFim=performance.now()+9500;somFrase(f.emo)}
 const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
 function E(cx,cy,rx,ry,c,de=-99){cx=Math.round(cx);cy=Math.round(cy);for(let y=-ry;y<=ry;y++)if(y>=de){const w=Math.round(rx*Math.sqrt(1-(y/(ry+.4))**2));R(cx-w,cy+y,w*2+1,1,c)}}
 function L(x,y,a,b,c,e){const n=Math.ceil(Math.max(Math.abs(a-x),Math.abs(b-y)))||1;for(let i=0;i<=n;i++)R(x+(a-x)*i/n-e/2,y+(b-y)*i/n-e/2,e,e,c)}
 const lim=v=>Math.max(0,Math.min(1,v)),seg=(t,a,b)=>lim((t-a)/(b-a));
-let balaoAtual='';
-function sincronizaBalao(txt,cabecaX){const lado=cabecaX>45?'esq':'dir',chave=txt+'|'+lado;if(chave===balaoAtual)return;balaoAtual=chave;
-const b=$('balao');if(!txt){b.classList.remove('on');return}b.textContent=txt;b.className='on '+lado}
 function quadro(agora){requestAnimationFrame(quadro);
 const t=(agora-ini)/1000,ativo=t<5.0;
 const{p:prog,n:total,sem}=estado(),livre=prog>=1&&!(ativo&&t<2.6),h=livre?3:prog>.66?2:prog>.33?1:0,hr=horaT??new Date().getHours()+new Date().getMinutes()/60,dorme=!ativo&&!livre&&(hr>=22||hr<6),dia=hr>=6&&hr<18;
@@ -83,8 +58,6 @@ const cochilo=hr>=14&&hr<15,descanso=livre?'livre':(dorme||cochilo||hr>=22||hr<6
 const restX=descanso=='cama'?26:68;
 const risca=ativo&&t>=1.5&&t<2.6,feliz=ativo&&t>=2.6&&t<3.6,alegre=feliz||livre;
 const marco=[7,14,21,30,50,75,100].includes(total);
-if(!ativo&&!livre&&agora>fraseFim)novaFrase(descanso=='cama',prog);
-const emo=feliz?'aleluia':frase.emo;
 // posição e pose
 let x,y=0,dobra=descanso=='cadeira'?1:0,deitado=descanso=='cama'?1:0;
 if(livre){x=56;dobra=0;deitado=0;y=ativo?-Math.round(Math.abs(Math.sin((t-2.6)*5))*14)*(feliz?1:0):-Math.round(Math.abs(Math.sin(agora/300))*7)}
@@ -111,8 +84,7 @@ if(!novo)continue;if(col<4)R(gx+col*2,gy,1,Math.round(5*novo),'#fff');else L(gx-
 if(prog<.5&&!livre){E(50,89,5,4,'#24262a');L(deitadoAgora?36:x-8,84,54,88,'#24262a',1)}
 if(total>=30){R(56,77,9,7,'#a9552f');E(58,73,2,4,'#3f8f46');E(63,71,2,5,'#4fae58')}
 if(total>=7){E(44,93,6,3,'#b5b5b5');E(38,91,2,2,'#c9a0a0');L(50,93,57,89,'#c99',1)}
-const pele=emo=='raiva'&&!alegre?'#e86a5e':'#f2c7a5',orelha=emo=='raiva'&&!alegre?'#d14a3e':'#e0ac88';
-let cabecaX=x,cabecaY=15+y;
+const pele='#f2c7a5',orelha='#e0ac88';
 if(deitadoAgora&&!livre){
 // deitado na cama
 const respira=(agora/700|0)%2;
@@ -120,13 +92,10 @@ R(19,65,19,13,'#3a6ea5');R(19,65,19,3,'#5b8fc4');R(19,72+respira,19,2,'#2c5685')
 R(33,70,6,4,'#f47a20');R(37,73,4,3,pele);
 E(12,67,10,9,pele);E(12,71,10,8,'#2a1d16',1);R(8,73,9,2,'#2a1d16');
 for(let i=0,c=Math.min(sem,10);i<c;i++)R(6,75+i,13,1,'#2a1d16');
-if(emo=='raiva'){R(5,62,6,2,'#2a1d16');R(14,62,6,2,'#2a1d16')}
-else if(emo=='duvida'){R(5,60,6,2,'#2a1d16');R(14,63,6,2,'#2a1d16')}
-else{R(5,62,6,2,'#2a1d16');R(14,62,6,2,'#2a1d16')}
-for(const o of[-4,4]){if(dorme||emo=='aleluia'||emo=='tedio'||agora%4000<150)R(12+o-2,66,5,1,'#3a2214');else{R(12+o-2,64,5,4,'#fff');R(12+o-1,65,3,3,'#3a2214')}}
+R(5,62,6,2,'#2a1d16');R(14,62,6,2,'#2a1d16')
+for(const o of[-4,4]){if(dorme||agora%4000<150)R(12+o-2,66,5,1,'#3a2214');else{R(12+o-2,64,5,4,'#fff');R(12+o-1,65,3,3,'#3a2214')}}
 R(11,67,2,3,'#c98f6c');
-if(emo=='tedio')E(12,73,3,2,'#5a1712');else if(emo=='raiva'){R(8,72,9,3,'#fff');R(8,72,9,1,'#5a1712')}else if(emo=='aleluia'){R(8,72,9,3,'#5a1712');R(9,72,7,1,'#fff')}else R(9,73,7,2,'#e9a296');
-cabecaX=12;cabecaY=56;
+R(9,73,7,2,'#e9a296');
 }else{
 // pernas (dobra: 1 sentado, 0 em pé)
 if(!livre){const calca=listrada?'#f4f4f4':'#d96418';
@@ -139,39 +108,22 @@ R(x-13,48+y,27,22,'#f47a20');R(x,50+y,1,20,'#a84c0c');
 if(listrada){R(x-13,48+y,27,22,'#f4f4f4');for(const s of[52,59,66])R(x-13,s+y,27,3,'#222')}
 if(livre){R(x-13,48+y,27,22,pele);R(x-9,48+y,19,22,'#12a5a0');R(x-4,48+y,9,4,pele);
 R(x-10,68+y,8,8,'#2456a6');R(x+3,68+y,8,8,'#2456a6');R(x-10,68+y,21,4,'#2456a6');R(x-9,76+y,6,7,pele);R(x+4,76+y,6,7,pele);R(x-11,82+y,10,2,'#c8862f');R(x+3,82+y,10,2,'#c8862f')}
-// braços conforme emoção
+// braços
 const braco=(sx,mx,my)=>{L(sx,53+y,mx,my,livre?pele:listrada?'#f4f4f4':'#f47a20',5);R(mx-2,my-2,5,5,pele)};
-const treme=emo=='raiva'&&!alegre?((agora/90|0)%2?1:-1):0;
 if(risca){const n=total-1,p=lim((t-1.7)/.8),[gx,gy]=pos(n),c=n%5;braco(x-11,c<4?gx+c*2+2:gx+9*p+1,c<4?gy+5*p+2:gy+6-3*p);braco(x+11,x+18,68+y)}
 else if(alegre){braco(x-11,x-24,34+y);braco(x+11,x+24,34+y)}
-else if(emo=='aleluia'){braco(x-11,x-1,60+y);braco(x+11,x+1,60+y);R(x-2,56+y,5,7,pele);R(x,56+y,1,7,'#c98f6c')}
-else if(emo=='cafe'){braco(x-11,x-17,68+y);braco(x+11,x+17,60+y);
-R(x+14,52+y,7,6,'#fff');R(x+15,53+y,5,2,'#6b3a22');R(x+21,54+y,2,3,'#fff');
-const vapor=(agora/300|0)%2;R(x+16+vapor,48+y,1,3,'#cfd6dd');R(x+19-vapor,47+y,1,3,'#cfd6dd')}
-else if(emo=='raiva'){braco(x-11,x-20+treme,44+y);braco(x+11,x+20-treme,44+y)}
-else if(emo=='irritado'){braco(x-11,x+9,62+y);braco(x+11,x-9,66+y)}
-else if(emo=='tedio'){braco(x-11,x-6,46+y);braco(x+11,x+17,68+y)}
-else if(emo=='duvida'){braco(x-11,x-17,68+y);braco(x+11,x+14,24+y)}
 else{braco(x-11,x-17,68+y);braco(x+11,x+17,68+y)}
 // cabeça
 E(x-15,33+y,3,4,orelha);E(x+15,33+y,3,4,orelha);E(x,32+y,14,17,pele);R(x-8,19+y,5,2,'#fbdcc2');
 E(x,36+y,14,16,'#2a1d16',2);R(x-6,40+y,13,3,'#2a1d16');
 for(let i=0,c=Math.min(sem,24);i<c;i++){const w=Math.round(11-7*i/c);R(x-w,48+i+y,w*2+1,1,'#2a1d16')}
 const sobe=feliz?2:0;
-if(emo=='irritado'||emo=='raiva'){L(x-9,25+y,x-3,28+y,'#2a1d16',2);L(x+9,25+y,x+3,28+y,'#2a1d16',2)}
-else if(emo=='duvida'){R(x-9,24+y,7,2,'#2a1d16');R(x+3,27+y,7,2,'#2a1d16')}
-else{R(x-9,26+y-sobe,7,2,'#2a1d16');R(x+3,26+y-sobe,7,2,'#2a1d16')}
-for(const o of[-6,6]){if(alegre||emo=='aleluia'){R(x+o-2,32+y,5,1,'#2a1d16');R(x+o-3,33+y,1,1,'#2a1d16');R(x+o+3,33+y,1,1,'#2a1d16')}
-else if(emo=='tedio'){R(x+o-2,31+y,5,2,'#3a2214')}
+R(x-9,26+y-sobe,7,2,'#2a1d16');R(x+3,26+y-sobe,7,2,'#2a1d16')
+for(const o of[-6,6]){if(alegre){R(x+o-2,32+y,5,1,'#2a1d16');R(x+o-3,33+y,1,1,'#2a1d16');R(x+o+3,33+y,1,1,'#2a1d16')}
 else if(agora%4000<150)R(x+o-2,32+y,5,1,'#3a2214');
-else{R(x+o-2,30+y,5,4,'#fff');R(x+o-1+(emo=='duvida'?0:ativo?0:[0,1,0,-1][(agora/1800|0)%4]),31+y-(emo=='duvida'?1:0),3,3,'#3a2214')}}
+else{R(x+o-2,30+y,5,4,'#fff');R(x+o-1+(ativo?0:[0,1,0,-1][(agora/1800|0)%4]),31+y,3,3,'#3a2214')}}
 R(x-1,33+y,2,5,'#c98f6c');
-if(alegre||emo=='aleluia'){R(x-6,42+y,13,6,'#5a1712');R(x-5,42+y,11,2,'#fff')}
-else if(emo=='tedio')E(x,44+y,4,3,'#5a1712');
-else if(emo=='raiva'){R(x-6,42+y,13,5,'#fff');for(const d of[-3,0,3])R(x+d,42+y,1,5,'#5a1712');R(x-6,44+y,13,1,'#5a1712')}
-else if(emo=='irritado'){R(x-4,45+y,9,2,'#e9a296');R(x-6,43+y,2,2,'#e9a296');R(x+5,43+y,2,2,'#e9a296')}
-else if(emo=='duvida')E(x+3,44+y,2,2,'#5a1712');
-else if(emo=='cafe')E(x,44+y,2,2,'#5a1712');
+if(alegre){R(x-6,42+y,13,6,'#5a1712');R(x-5,42+y,11,2,'#fff')}
 else{const m='#e9a296';if(h==0){R(x-3,43+y,7,2,m);R(x-5,45+y,2,1,m);R(x+4,45+y,2,1,m)}else if(h==1)R(x-4,43+y,9,2,m);else{R(x-4,44+y,9,2,m);R(x-6,42+y,2,2,m);R(x+5,42+y,2,2,m)}if(risca)R(x+2,45+y,3,3,'#e06a70')}
 }
 if(!ativo&&!livre&&descanso=='cadeira'&&((hr>=11.5&&hr<14)||(hr>=18.5&&hr<20.5))){R(x-12,66+y,25,3,'#b8bcc0');E(x-5,64+y,4,2,'#fff');E(x+5,64+y,4,2,'#6b3a22')}
@@ -184,22 +136,12 @@ if(feliz&&marco)for(let i=0;i<50;i++)R((i*29+(agora/70|0)%9)%90,(i*17+agora/30)%
 if(dorme||!dia&&!livre){g.globalAlpha=dorme?.5:.22;R(0,0,90,100,'#0a1238');g.globalAlpha=1}
 if(dorme){g.fillStyle='#fff';g.font='bold 9px monospace';g.fillText('Zzz',24,52)}
 if(!livre){for(const v of[2,29,71,86])R(v,0,2,100,'#2b2f35');for(const k of[6,22,58,78,96]){R(0,k,90,2,'#2b2f35');R(0,k,90,1,'#565c66')}}
-// balão de fala por cima das grades, pra ler bem
-sincronizaBalao(!livre&&!dorme&&((!ativo&&agora<fraseVisivelAte)||feliz)
-?(feliz?(marco?`Conquista: ${total} dias!`:'Menos um dia'):frase.txt):'',cabecaX);
 }
 function toca(q,f,d,tipo,vol=.12){const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+q;o.type=tipo;o.frequency.value=f;v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+d)}
 function som(){if(!interagiu)return;try{audio=audio||new AudioContext();audio.resume();
 for(let i=0;i<6;i++)toca(1.7+i*.13,90+i%2*40,.09,'sawtooth');[523,659,784,1047].forEach((f,i)=>toca(2.65+i*.15,f,.25,'square'));
 const total=estado().n;if([7,14,21,30,50,75,100].includes(total))[1047,1319,1568,2093].forEach((f,i)=>toca(3.3+i*.16,f,.3,'square'));
 if(estado().p>=1)[784,784,784,1047,880,988,1047,1319].forEach((f,i)=>toca(3.4+i*.18,f,i==7?.9:.2,'square'))}catch(e){}}
-function somFrase(emo){if(!interagiu||!audio)return;try{audio.resume();
-if(emo=='tedio'){toca(0,320,.35,'sine',.06);toca(.18,220,.4,'sine',.06)}
-else if(emo=='raiva')toca(0,110,.3,'sawtooth',.07);
-else if(emo=='cafe'){toca(0,700,.08,'sine',.05);toca(.12,900,.1,'sine',.05)}
-else if(emo=='aleluia'){toca(0,784,.18,'sine',.06);toca(.15,1047,.25,'sine',.06)}
-else if(emo=='duvida')toca(0,520,.15,'sine',.05);
-else if(emo=='irritado')toca(0,180,.2,'square',.04)}catch(e){}}
 function festa(){if(performance.now()-ini<5000)return;ini=performance.now();som()}
 $('b').onclick=()=>{interagiu=true;teste=horaT=null;$('teste').value=0;if(!checks.includes(hoje())){checks.push(hoje());salvar()}scrollTo({top:0,behavior:'smooth'});festa();setTimeout(painel,2700)};
 $('c').onclick=()=>{interagiu=true;if(estado().n)festa()};
