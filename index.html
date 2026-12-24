@@ -39,7 +39,7 @@ try{const hj=new Date(),hjS=hj.getFullYear()+'-'+(hj.getMonth()+1)+'-'+hj.getDat
 for(const q of['0','1','2']){const c=JSON.parse(localStorage.getItem('pixelcfg'+q)||'null');
 if(c&&Array.isArray(c.checks)&&c.checks.length>d.f){d.f=c.checks.length;if(c.checks.includes(hjS))d.u=new Date().toDateString()}}
 localStorage.setItem('cela2',JSON.stringify(d))}catch(e){}
-let au,seq=null,n=0,pend=false,at='empe',x=180,alvo=180,t0=0,dur=4000,vira=1,tick=0,fila=[];
+let au,seq=null,rot=null,n=0,pend=false,at='empe',x=180,alvo=180,t0=0,dur=4000,vira=1,tick=0,fila=[];
 const hoje=()=>new Date().toDateString(),G=490,$c=$('c');
 function som(f,dr,tp,w,f2){if(!au)return;const o=au.createOscillator(),a=au.createGain(),s=au.currentTime+(w||0);o.type=tp||'triangle';o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+dr);a.gain.setValueAtTime(.14,s);a.gain.exponentialRampToValueAtTime(.001,s+dr);o.connect(a).connect(au.destination);o.start(s);o.stop(s+dr)}
 function liga(){try{au=au||new AudioContext();au.resume()}catch(e){}}
@@ -55,11 +55,21 @@ function corrente(px,py){const bx=px>110?px-70:px+70;g.strokeStyle='#2b2b33';g.l
 function escada(px,topo,p){const h=(G-topo)*p,a=14+12*p;g.strokeStyle='#a8743f';g.lineWidth=6;g.lineCap='round';linha(px-a-8,G,px-a+4,G-h);linha(px+a+8,G,px+a-4,G-h);g.lineWidth=4;for(let y=18;y<h;y+=24){const l=a+8-12*y/h;linha(px-l,G-y,px+l,G-y)}}
 function texto(){const v=d.f-(pend?1:0),r=TOTAL-v;$('n').textContent=r>0?r+(r===1?' dia':' dias'):'LIVRE!';$('s').textContent=v+' de '+TOTAL+' · 05/04/2027';$('p1').textContent=v;$('p2').textContent=Math.round(v/TOTAL*100)+'%';$('p3').textContent=Math.ceil(r/7);$('pr').value=v}
 const REA=['festa','ri','surpreso','aponta','bola','chora'];
-$('b').onclick=()=>{liga();if(seq)return;const novo=d.u!==hoje()&&d.f<TOTAL;if(novo){d.f++;d.u=hoje();pend=true;try{localStorage.setItem('cela2',JSON.stringify(d))}catch(e){}}
- seq={ini:performance.now(),i:Math.max(0,d.f-1),cai:n%4===2,rea:REA[n%REA.length],passo:-1,f:''};n++;$('b').disabled=true};
+const ROTINA=['dorme','come','cafe','flexao','barra','raiva','chora','lendo','bola','ri','medo','triste','pensa','surpreso','bananeira','grade','empe'];
+$('b').onclick=()=>{liga();if(seq||rot)return;$('b').disabled=true;rot={ini:performance.now(),i:-1}};
+function sobeEscada(){const novo=d.u!==hoje()&&d.f<TOTAL;if(novo){d.f++;d.u=hoje();pend=true;try{localStorage.setItem('cela2',JSON.stringify(d))}catch(e){}}
+ seq={ini:performance.now(),i:Math.max(0,d.f-1),cai:n%4===2,rea:REA[n%REA.length],passo:-1,f:''};n++}
+function rotina(q){const t=(q-rot.ini)/1000,i=Math.floor(t/2.2);
+ if(i>=ROTINA.length){rot=null;sobeEscada();return}
+ const a=ROTINA[i];
+ if(i!==rot.i){rot.i=i;SOM[a]?.()}
+ const px=a==='dorme'?255:a==='barra'?110:a==='grade'?180:90+(i%3)*90;
+ if(a==='dorme'){hero('dorme',255,462);corrente(330,G);g.fillStyle='#fff';g.font='700 18px system-ui';g.fillText('z z z',300,375+Math.sin(q/500)*4)}
+ else if(a==='barra'){g.strokeStyle='#22202a';g.lineWidth=7;linha(px-55,240,px+55,240);const alto=(q/700|0)%2;hero(alto?'barra':'pendurado',px,alto?402:450);corrente(px,alto?402:450)}
+ else{const y=a==='flexao'?G+Math.abs(Math.sin(q/500))*6:a==='ri'?G-Math.abs(Math.sin(q/110))*5:G;hero(a,px,y);if(a!=='grade')corrente(px,G)}}
 const ACT=['lendo','come','barra','bola','pensa','chora','ri','medo','surpreso','raiva','cafe','triste','sono','flexao','bananeira','empe','grade','tombo'];
-function proxima(q,ja){if(!fila.length)fila=[...ACT].sort(()=>Math.random()-.5);at=fila.pop();alvo=at==='grade'?180:at==='barra'?110:70+Math.random()*220;t0=0;dur=6000+Math.random()*4000;if(ja){x=alvo}}
-$c.onclick=()=>{liga();if(!seq){proxima(0,true)}};
+function proxima(q,ja){if(!fila.length)fila=[...ACT].sort(()=>Math.random()-.5);at=fila.pop();alvo=at==='grade'?180:at==='barra'?110:70+Math.random()*220;t0=0;dur=4000+Math.random()*3000;if(ja){x=alvo}}
+$c.onclick=()=>{liga();if(!seq&&!rot){proxima(0,true)}};
 const fase=(s,f,fn)=>{if(s.f!==f){s.f=f;if(fn)fn()}};
 function cena(q){const s=seq,t=(q-s.ini)/1000,[mx,my]=pos(s.i),lado=mx<90?-1:1,px=mx-40*lado+8,py=my+190,queda=s.cai?2.4:0;
  const sobe=(a,p)=>{escada(px,py-60,1);const y=G-(G-py)*p,i=a*5|0;if(i!==s.passo){s.passo=i;som(220+i%2*80,.07,'square')}hero(i%2?'escada1':'escada2',px,y);corrente(px,y)};
@@ -85,7 +95,7 @@ function draw(q){const dt=Math.min(100,q-ant);ant=q;const h=new Date().getHours(
  cx(noite?'#14234d':h>=16?'#ffab66':'#8fd0ff',244,30,92,104,[46,46,4,4]);g.fillStyle=noite?'#f4f1d8':'#ffe36b';g.beginPath();g.arc(304,66,15,0,7);g.fill();g.strokeStyle='#33303c';g.lineWidth=5;for(let a=262;a<330;a+=19)linha(a,34,a,134);linha(244,88,336,88);
  cx('#4a4350',0,430,360,90);cx('#3a3440',168,450,9,45);cx('#3a3440',348,450,9,45);cx('#8a5a3c',160,456,200,18,4);cx('#e9e4d8',164,442,192,18,8);cx('#fff',304,432,48,18,9);
  for(let i=0;i<d.f-(pend?1:0);i++)risco(i,1);
- if(seq)cena(q);else vive(q,dt);
+ if(rot)rotina(q);else if(seq)cena(q);else vive(q,dt);
  g.strokeStyle='#22202a';g.lineWidth=6;for(let a=30;a<360;a+=60)linha(a,0,a,520);g.lineWidth=9;linha(0,10,360,10);linha(0,510,360,510);
  requestAnimationFrame(draw)}
 proxima(0,true);texto();requestAnimationFrame(draw);
